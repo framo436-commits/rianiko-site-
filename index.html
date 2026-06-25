@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RIANIKO - Креативное агентство</title>
+<meta name="description" content="RIANIKO. Креативное агентство для брендов, которым тесно в рамках. Стратегия, кампании и продакшн для лидеров рынка." />
+
+<!-- Шрифты: для самодостаточного файла берём CDN. При деплое лучше self-host. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     DESIGN TOKENS  (один акцент, острые углы, тёплый чёрный)
+     ============================================================ */
+  :root{
+    --bg:        #100d0a;   /* тёплый эспрессо-чёрный */
+    --surface:   #181410;
+    --surface-2: #201a14;
+    --line:      #2c241c;   /* тёплая линия */
+    --text:      #f4efe7;   /* тёплый off-white */
+    --muted:     #9a8f80;   /* тёплый taupe */
+    --accent:    #e0892b;   /* крема/янтарь — под кофе из ролика, единственный акцент */
+    --accent-ink:#1a1109;
+
+    --maxw: 1400px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --f-display: "Bricolage Grotesque", system-ui, sans-serif;
+    --f-body:    "Space Grotesk", system-ui, sans-serif;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--f-body);
+    font-size:17px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{ color:inherit; text-decoration:none; }
+  img{ display:block; max-width:100%; }
+  ::selection{ background:var(--accent); color:var(--accent-ink); }
+
+  /* лёгкая зернистость поверх всего, без перерисовок при скролле */
+  body::after{
+    content:"";
+    position:fixed; inset:0; z-index:80; pointer-events:none;
+    opacity:.045; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .wrap{ width:100%; max-width:var(--maxw); margin:0 auto; padding:0 clamp(20px,5vw,64px); }
+
+  /* ============================================================
+     NAV  (одна строка, высота <= 72px)
+     ============================================================ */
+  .nav{
+    position:fixed; top:0; left:0; right:0; z-index:60;
+    height:68px; display:flex; align-items:center;
+    transition:background .4s var(--ease), border-color .4s var(--ease), backdrop-filter .4s var(--ease);
+    border-bottom:1px solid transparent;
+  }
+  .nav.scrolled{
+    background:rgba(16,13,10,.74);
+    backdrop-filter:blur(14px) saturate(140%);
+    -webkit-backdrop-filter:blur(14px) saturate(140%);
+    border-bottom:1px solid var(--line);
+  }
+  .nav .wrap{ display:flex; align-items:center; justify-content:space-between; gap:24px; }
+  .brand{
+    font-family:var(--f-display); font-weight:800; letter-spacing:.16em;
+    font-size:19px; display:inline-flex; align-items:center; gap:9px;
+  }
+  .brand .dot{ width:9px; height:9px; background:var(--accent); display:inline-block; }
+  .nav-links{ display:flex; align-items:center; gap:34px; }
+  .nav-links a{
+    font-size:14.5px; color:var(--muted); transition:color .25s var(--ease); position:relative;
+  }
+  .nav-links a:hover{ color:var(--text); }
+  .nav-links a::after{
+    content:""; position:absolute; left:0; bottom:-6px; height:2px; width:0; background:var(--accent);
+    transition:width .3s var(--ease);
+  }
+  .nav-links a:hover::after{ width:100%; }
+
+  .btn{
+    font-family:var(--f-body); font-weight:600; font-size:15px;
+    border:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+    gap:10px; white-space:nowrap; line-height:1; transition:transform .15s var(--ease), background .25s var(--ease), color .25s var(--ease);
+  }
+  .btn:active{ transform:translateY(1px) scale(.985); }
+  .btn-primary{ background:var(--accent); color:var(--accent-ink); padding:15px 26px; }
+  .btn-primary:hover{ background:#ef9b3b; }
+  .btn-ghost{ background:transparent; color:var(--text); border:1px solid var(--line); padding:14px 25px; }
+  .btn-ghost:hover{ border-color:var(--text); }
+  .nav .btn-primary{ padding:12px 20px; }
+
+  .burger{ display:none; background:none; border:none; cursor:pointer; padding:8px; }
+  .burger span{ display:block; width:24px; height:2px; background:var(--text); margin:5px 0; transition:.3s var(--ease); }
+
+  /* ============================================================
+     SCROLL-HERO  (видео-скраб: кадры перелистываются при скролле)
+     ============================================================ */
+  .scroll-hero{ position:relative; height:440vh; background:#000; }      /* высота = длина прокрутки под скраб */
+  .sh-sticky{ position:sticky; top:0; height:100dvh; overflow:hidden; background:#000; }
+  #frameCanvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+  /* затемнение для читаемости текста поверх кадра */
+  .sh-scrim{
+    position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:
+      linear-gradient(90deg, rgba(16,13,10,.92) 0%, rgba(16,13,10,.5) 30%, rgba(16,13,10,0) 60%),
+      linear-gradient(180deg, rgba(16,13,10,.55) 0%, rgba(16,13,10,0) 24%, rgba(16,13,10,0) 52%, rgba(16,13,10,.92) 100%);
+  }
+
+  .sh-content{
+    position:absolute; inset:0; z-index:3; display:flex; align-items:flex-end;
+    padding-bottom:clamp(56px,9vh,110px); will-change:opacity, transform;
+  }
+  .sh-content .inner{ width:100%; }
+
+  .eyebrow{
+    font-size:12.5px; letter-spacing:.26em; text-transform:uppercase; color:var(--muted);
+    display:flex; align-items:center; gap:12px; margin-bottom:24px;
+  }
+  .eyebrow .bar{ width:42px; height:1px; background:var(--accent); }
+
+  .scroll-hero h1{
+    font-family:var(--f-display); font-weight:800;
+    font-size:clamp(2.9rem, 8.4vw, 7.6rem);
+    line-height:.94; letter-spacing:-.025em; max-width:16ch;
+  }
+  .scroll-hero h1 .line{ display:block; overflow:hidden; }
+  .scroll-hero h1 .line i{ display:block; font-style:normal; transform:translateY(105%); }
+  .scroll-hero h1 em{ font-style:normal; color:var(--accent); }
+  .reveal-up .line i{ animation:lineUp 1s var(--ease) forwards; }
+  .reveal-up .line:nth-child(1) i{ animation-delay:.05s; }
+  .reveal-up .line:nth-child(2) i{ animation-delay:.16s; }
+  .reveal-up .line:nth-child(3) i{ animation-delay:.27s; }
+  @keyframes lineUp{ to{ transform:translateY(0); } }
+
+  .hero-sub{ color:#e3ddd2; font-size:clamp(16px,1.4vw,19px); max-width:46ch; margin-top:26px; }
+  .hero-cta{ display:flex; flex-wrap:wrap; gap:14px; margin-top:34px; }
+
+  /* загрузчик кадров */
+  .sh-loader{
+    position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center;
+    background:#0b0b0c; transition:opacity .6s var(--ease);
+  }
+  .sh-loader.hide{ opacity:0; pointer-events:none; }
+  .sh-loader .bar{ width:160px; height:2px; background:rgba(255,255,255,.16); overflow:hidden; }
+  .sh-loader .bar span{ display:block; height:100%; width:0; background:var(--accent); transition:width .2s linear; }
+
+  /* ============================================================
+     CLIENTS MARQUEE  (единственный маркизный ряд на странице)
+     ============================================================ */
+  .clients{ padding:46px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .clients .lead{ text-align:center; font-size:13px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); margin-bottom:30px; }
+  .marquee{ position:relative; overflow:hidden; -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); }
+  .marquee-track{ display:flex; align-items:center; gap:72px; width:max-content; animation:scrollX 38s linear infinite; }
+  .marquee:hover .marquee-track{ animation-play-state:paused; }
+  .marquee-track img{ height:30px; width:auto; opacity:.62; transition:opacity .3s var(--ease); filter:saturate(0); }
+  .marquee-track img:hover{ opacity:1; filter:saturate(1); }
+  @keyframes scrollX{ to{ transform:translateX(-50%); } }
+
+  /* ============================================================
+     MANIFESTO  (редакционный блок, крупный текст)
+     ============================================================ */
+  .manifesto{ padding:clamp(90px,15vh,180px) 0; }
+  .manifesto .big{
+    font-family:var(--f-display); font-weight:600; letter-spacing:-.02em; line-height:1.06;
+    font-size:clamp(2rem,5.2vw,4.4rem); max-width:18ch;
+  }
+  .manifesto .big em{ font-style:normal; color:var(--accent); }
+  .manifesto .meta{
+    display:grid; grid-template-columns:1fr; gap:28px; margin-top:64px; padding-top:36px; border-top:1px solid var(--line);
+  }
+  @media(min-width:760px){ .manifesto .meta{ grid-template-columns:repeat(3,1fr); gap:48px; } }
+  .manifesto .meta h3{ font-size:15px; font-weight:600; margin-bottom:10px; }
+  .manifesto .meta p{ color:var(--muted); font-size:15px; }
+
+  /* ============================================================
+     SERVICES  (список-строки с hover-раскрытием и картинкой)
+     ============================================================ */
+  .services{ padding:clamp(70px,11vh,140px) 0; }
+  .sec-head{ display:flex; align-items:baseline; justify-content:space-between; gap:24px; margin-bottom:50px; flex-wrap:wrap; }
+  .sec-head h2{ font-family:var(--f-display); font-weight:800; font-size:clamp(2rem,4.6vw,3.6rem); letter-spacing:-.02em; }
+  .sec-head .count{ font-size:13px; letter-spacing:.22em; color:var(--muted); text-transform:uppercase; }
+
+  .svc-list{ position:relative; }
+  .svc-row{
+    display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:28px;
+    padding:30px 6px; border-top:1px solid var(--line); cursor:pointer; position:relative; z-index:2;
+    transition:padding-left .4s var(--ease), color .3s var(--ease);
+  }
+  .svc-list .svc-row:last-child{ border-bottom:1px solid var(--line); }
+  .svc-row .idx{ font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .svc-row .name{ font-family:var(--f-display); font-weight:600; font-size:clamp(1.5rem,3.4vw,2.6rem); letter-spacing:-.02em; transition:color .3s var(--ease); }
+  .svc-row .tag{ font-size:14px; color:var(--muted); text-align:right; max-width:24ch; }
+  .svc-row:hover{ padding-left:26px; }
+  .svc-row:hover .name{ color:var(--accent); }
+  .svc-row .arrow{ position:absolute; left:-2px; opacity:0; transform:translateX(-12px); color:var(--accent); font-size:22px; transition:.3s var(--ease); }
+  .svc-row:hover .arrow{ opacity:1; transform:translateX(0); }
+
+  .svc-float{
+    position:fixed; top:0; left:0; width:340px; aspect-ratio:4/3; pointer-events:none; z-index:1;
+    opacity:0; transform:translate(-50%,-50%) scale(.92); transition:opacity .3s var(--ease), transform .3s var(--ease);
+    overflow:hidden; border:1px solid var(--line);
+  }
+  .svc-float img{ width:100%; height:100%; object-fit:cover; filter:grayscale(.2); }
+  .svc-float.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+  @media(max-width:760px){ .svc-float{ display:none; } .svc-row{ grid-template-columns:auto 1fr; } .svc-row .tag{ display:none; } }
+
+  /* ============================================================
+     CASES  (асимметричная бенто-сетка работ)
+     ============================================================ */
+  .cases{ padding:clamp(70px,11vh,140px) 0; }
+  .case-grid{ display:grid; grid-template-columns:1fr; gap:20px; }
+  @media(min-width:860px){ .case-grid{ grid-template-columns:repeat(6,1fr); grid-auto-rows:1fr; } }
+
+  .case{
+    position:relative; overflow:hidden; background:var(--surface); border:1px solid var(--line);
+    min-height:320px; display:flex; align-items:flex-end;
+  }
+  .case.big{ grid-column:span 6; min-height:440px; }
+  .case.wide{ grid-column:span 4; }
+  .case.narrow{ grid-column:span 2; }
+  @media(max-width:859px){ .case, .case.big, .case.wide, .case.narrow{ grid-column:auto; min-height:300px; } }
+
+  .case img{
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+    filter:grayscale(.55) contrast(1.04); transform:scale(1.02); transition:transform .9s var(--ease), filter .6s var(--ease);
+  }
+  .case::before{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,transparent 35%,rgba(11,11,12,.82) 100%); z-index:1; transition:.5s var(--ease); }
+  .case:hover img{ transform:scale(1.08); filter:grayscale(0) contrast(1.06); }
+  .case-info{ position:relative; z-index:2; padding:28px; width:100%; }
+  .case-info .brand{ font-size:12.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--accent); font-family:var(--f-body); font-weight:600; }
+  .case-info h3{ font-family:var(--f-display); font-weight:600; font-size:clamp(1.3rem,2.4vw,2rem); letter-spacing:-.015em; margin-top:8px; }
+  .case-info p{ color:var(--muted); font-size:14.5px; margin-top:6px; max-width:42ch; }
+
+  /* ============================================================
+     METRICS  (числа в воздухе, без карточек)
+     ============================================================ */
+  .metrics{ padding:clamp(70px,12vh,150px) 0; border-top:1px solid var(--line); }
+  .metric-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:48px 24px; }
+  @media(min-width:860px){ .metric-grid{ grid-template-columns:repeat(4,1fr); } }
+  .metric .num{ font-family:var(--f-display); font-weight:800; font-size:clamp(2.8rem,6vw,5rem); letter-spacing:-.03em; line-height:1; }
+  .metric .num span{ color:var(--accent); }
+  .metric .lbl{ color:var(--muted); font-size:14.5px; margin-top:14px; max-width:22ch; }
+
+  /* ============================================================
+     CTA + FOOTER
+     ============================================================ */
+  .cta{ padding:clamp(90px,16vh,200px) 0; text-align:center; }
+  .cta h2{ font-family:var(--f-display); font-weight:800; font-size:clamp(2.4rem,7vw,6rem); letter-spacing:-.03em; line-height:.96; max-width:16ch; margin:0 auto; }
+  .cta h2 em{ font-style:normal; color:var(--accent); }
+  .cta .mail{ display:inline-block; margin-top:34px; font-size:clamp(18px,2.4vw,28px); border-bottom:1px solid var(--line); padding-bottom:4px; transition:border-color .3s var(--ease); }
+  .cta .mail:hover{ border-color:var(--accent); }
+  .cta .btn-primary{ margin-top:42px; padding:18px 34px; font-size:16px; }
+
+  footer{ border-top:1px solid var(--line); padding:54px 0 40px; }
+  .foot-grid{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:30px; align-items:flex-start; }
+  .foot-brand{ font-family:var(--f-display); font-weight:800; letter-spacing:.16em; font-size:22px; }
+  .foot-cols{ display:flex; flex-wrap:wrap; gap:56px; }
+  .foot-col h4{ font-size:12.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-bottom:16px; }
+  .foot-col a, .foot-col p{ display:block; font-size:15px; color:var(--text); margin-bottom:9px; transition:color .25s var(--ease); }
+  .foot-col a:hover{ color:var(--accent); }
+  .foot-bottom{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:14px; margin-top:54px; padding-top:24px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+
+  /* ============================================================
+     SCROLL REVEAL  (через IntersectionObserver)
+     ============================================================ */
+  .reveal{ opacity:0; transform:translateY(34px); transition:opacity .9s var(--ease), transform .9s var(--ease); }
+  .reveal.in{ opacity:1; transform:none; }
+
+  /* ============================================================
+     MOBILE
+     ============================================================ */
+  @media(max-width:880px){
+    .nav-links{
+      position:fixed; inset:68px 0 auto 0; flex-direction:column; align-items:flex-start;
+      gap:0; background:var(--bg); border-bottom:1px solid var(--line); padding:8px 0;
+      transform:translateY(-130%); transition:transform .4s var(--ease); height:auto;
+    }
+    .nav-links.open{ transform:translateY(0); }
+    .nav-links a{ width:100%; padding:16px clamp(20px,5vw,64px); font-size:18px; color:var(--text); }
+    .nav-links a::after{ display:none; }
+    .nav .btn-primary{ display:none; }
+    .burger{ display:block; }
+  }
+
+  /* ============================================================
+     REDUCED MOTION
+     ============================================================ */
+  @media(prefers-reduced-motion:reduce){
+    *{ animation:none !important; transition:none !important; scroll-behavior:auto; }
+    .hero h1 .line i{ transform:none; }
+    .marquee-track{ animation:none; }
+    .reveal{ opacity:1; transform:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ====================== NAV ====================== -->
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a href="#top" class="brand"><span class="dot"></span>RIANIKO</a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#work">Работы</a>
+      <a href="#about">Подход</a>
+      <a href="#services">Услуги</a>
+      <a href="#contact">Контакт</a>
+    </nav>
+    <a href="#contact" class="btn btn-primary magnetic">Начать проект</a>
+    <button class="burger" id="burger" aria-label="Меню">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<!-- ====================== SCROLL-HERO (видео-скраб) ====================== -->
+<section class="scroll-hero" id="top">
+  <div class="sh-sticky">
+    <canvas id="frameCanvas"></canvas>
+    <div class="sh-scrim"></div>
+
+    <div class="sh-content" id="shContent">
+      <div class="wrap inner">
+        <div class="eyebrow"><span class="bar"></span>Креативное агентство, Алматы</div>
+        <h1 id="heroTitle">
+          <span class="line"><i>Сделаем</i></span>
+          <span class="line"><i>рекламу даже</i></span>
+          <span class="line"><i><em>на дне стакана.</em></i></span>
+        </h1>
+        <p class="hero-sub">Работаем с брендами, которым тесно в рамках. Стратегия, креатив и продакшн для компаний, которые задают тон рынку.</p>
+        <div class="hero-cta">
+          <a href="#contact" class="btn btn-primary magnetic">Начать проект</a>
+          <a href="#work" class="btn btn-ghost magnetic">Смотреть работы</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="sh-loader" id="shLoader"><div class="bar"><span id="shBar"></span></div></div>
+  </div>
+</section>
+
+<!-- ====================== CLIENTS ====================== -->
+<section class="clients">
+  <p class="lead">С нами работают те, кого нельзя не заметить</p>
+  <!-- Логотипы как витрина клиентов. Замените список под реальный портфель. -->
+  <div class="marquee">
+    <div class="marquee-track" id="marqueeTrack">
+      <img src="https://cdn.simpleicons.org/samsung/f4f4ef" alt="Samsung" />
+      <img src="https://cdn.simpleicons.org/lg/f4f4ef" alt="LG" />
+      <img src="https://cdn.simpleicons.org/cocacola/f4f4ef" alt="Coca-Cola" />
+      <img src="https://cdn.simpleicons.org/mercedes/f4f4ef" alt="Mercedes-Benz" />
+      <img src="https://cdn.simpleicons.org/bmw/f4f4ef" alt="BMW" />
+      <img src="https://cdn.simpleicons.org/nike/f4f4ef" alt="Nike" />
+      <img src="https://cdn.simpleicons.org/adidas/f4f4ef" alt="Adidas" />
+      <img src="https://cdn.simpleicons.org/huawei/f4f4ef" alt="Huawei" />
+      <img src="https://cdn.simpleicons.org/spotify/f4f4ef" alt="Spotify" />
+      <img src="https://cdn.simpleicons.org/redbull/f4f4ef" alt="Red Bull" />
+      <img src="https://cdn.simpleicons.org/visa/f4f4ef" alt="Visa" />
+      <img src="https://cdn.simpleicons.org/netflix/f4f4ef" alt="Netflix" />
+    </div>
+  </div>
+</section>
+
+<!-- ====================== MANIFESTO ====================== -->
+<section class="manifesto" id="about">
+  <div class="wrap">
+    <p class="big reveal">Мы не продаём баннеры. Мы делаем так, чтобы о вашем бренде <em>говорили</em>.</p>
+    <div class="meta">
+      <div class="reveal">
+        <h3>Идея важнее формата</h3>
+        <p>Сначала смысл, который цепляет за живое. Канал, бюджет и продакшн подбираем уже под него.</p>
+      </div>
+      <div class="reveal">
+        <h3>Масштаб без страха</h3>
+        <p>Запуски на всю страну, работа с крупными брендами и жёсткими дедлайнами. Привыкли к высокой ставке.</p>
+      </div>
+      <div class="reveal">
+        <h3>Цифры, а не лайки</h3>
+        <p>Меряем результат продажами, охватом и узнаваемостью. Красивая картинка обязана работать.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== SERVICES ====================== -->
+<section class="services" id="services">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="reveal">Что мы делаем</h2>
+      <span class="count reveal">05 направлений</span>
+    </div>
+
+    <div class="svc-list" id="svcList">
+      <div class="svc-row" data-img="https://picsum.photos/seed/esentai-svc-strategy/680/510">
+        <span class="arrow">&#8594;</span>
+        <span class="idx">01</span>
+        <span class="name">Стратегия бренда</span>
+        <span class="tag">Позиционирование, голос бренда, платформа коммуникаций</span>
+      </div>
+      <div class="svc-row" data-img="https://picsum.photos/seed/esentai-svc-creative/680/510">
+        <span class="arrow">&#8594;</span>
+        <span class="idx">02</span>
+        <span class="name">Креатив и кампании</span>
+        <span class="tag">Большие идеи, запуски на 360, ключевые визуалы</span>
+      </div>
+      <div class="svc-row" data-img="https://picsum.photos/seed/esentai-svc-digital/680/510">
+        <span class="arrow">&#8594;</span>
+        <span class="idx">03</span>
+        <span class="name">Digital и перформанс</span>
+        <span class="tag">Соцсети, медиа, перформанс с честной аналитикой</span>
+      </div>
+      <div class="svc-row" data-img="https://picsum.photos/seed/esentai-svc-video/680/510">
+        <span class="arrow">&#8594;</span>
+        <span class="idx">04</span>
+        <span class="name">Видеопродакшн</span>
+        <span class="tag">Ролики, имиджевые фильмы, съёмки полного цикла</span>
+      </div>
+      <div class="svc-row" data-img="https://picsum.photos/seed/esentai-svc-identity/680/510">
+        <span class="arrow">&#8594;</span>
+        <span class="idx">05</span>
+        <span class="name">Дизайн и айдентика</span>
+        <span class="tag">Логотипы, фирстиль, упаковка, гайдлайны</span>
+      </div>
+    </div>
+  </div>
+  <div class="svc-float" id="svcFloat"><img id="svcFloatImg" src="" alt="" /></div>
+</section>
+
+<!-- ====================== CASES ====================== -->
+<section class="cases" id="work">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="reveal">Избранные работы</h2>
+      <span class="count reveal">2024 - 2026</span>
+    </div>
+
+    <div class="case-grid">
+      <!-- демо-кейсы, картинки-плейсхолдеры заменяются на реальные -->
+      <article class="case big reveal">
+        <img src="https://picsum.photos/seed/esentai-case-galaxy/1400/700" alt="Кейс Samsung Galaxy" />
+        <div class="case-info">
+          <span class="brand">Samsung</span>
+          <h3>Galaxy. Город реагирует</h3>
+          <p>Запуск флагмана: наружка, digital и спецпроект, который собрал миллионы просмотров за неделю.</p>
+        </div>
+      </article>
+
+      <article class="case wide reveal">
+        <img src="https://picsum.photos/seed/esentai-case-auto/900/600" alt="Автомобильный бренд" />
+        <div class="case-info">
+          <span class="brand">Mercedes-Benz</span>
+          <h3>Ночь премьеры</h3>
+          <p>Имиджевый фильм и ивент для презентации новой модели.</p>
+        </div>
+      </article>
+
+      <article class="case narrow reveal">
+        <img src="https://picsum.photos/seed/esentai-case-drink/600/600" alt="Напиток" />
+        <div class="case-info">
+          <span class="brand">Red Bull</span>
+          <h3>Лето на максимум</h3>
+        </div>
+      </article>
+
+      <article class="case narrow reveal">
+        <img src="https://picsum.photos/seed/esentai-case-sport/600/600" alt="Спортивный бренд" />
+        <div class="case-info">
+          <span class="brand">Nike</span>
+          <h3>Беги быстрее</h3>
+        </div>
+      </article>
+
+      <article class="case wide reveal">
+        <img src="https://picsum.photos/seed/esentai-case-tech/900/600" alt="Технологии" />
+        <div class="case-info">
+          <span class="brand">LG</span>
+          <h3>Дом, который думает</h3>
+          <p>Серия роликов о бытовой технике нового поколения.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== METRICS ====================== -->
+<section class="metrics">
+  <div class="wrap">
+    <div class="metric-grid">
+      <!-- значения иллюстративные, под реальные данные -->
+      <div class="metric reveal">
+        <div class="num" data-count="147">0</div>
+        <div class="lbl">запущенных кампаний</div>
+      </div>
+      <div class="metric reveal">
+        <div class="num"><span data-count="38">0</span><span>М+</span></div>
+        <div class="lbl">человек увидели нашу рекламу</div>
+      </div>
+      <div class="metric reveal">
+        <div class="num" data-count="9">0</div>
+        <div class="lbl">лет на рынке</div>
+      </div>
+      <div class="metric reveal">
+        <div class="num" data-count="24">0</div>
+        <div class="lbl">наград и фестивальных номинаций</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== CTA ====================== -->
+<section class="cta" id="contact">
+  <div class="wrap">
+    <h2 class="reveal">Сделаем так, чтобы вас <em>заметили</em>.</h2>
+    <a href="mailto:hello@rianiko.com" class="mail reveal">hello@rianiko.com</a>
+    <div class="reveal">
+      <a href="mailto:hello@rianiko.com" class="btn btn-primary magnetic">Начать проект</a>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== FOOTER ====================== -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand">RIANIKO</div>
+        <p style="color:var(--muted); margin-top:14px; max-width:30ch; font-size:14px;">Креативное агентство для брендов, которым тесно в рамках.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <h4>Навигация</h4>
+          <a href="#work">Работы</a>
+          <a href="#about">Подход</a>
+          <a href="#services">Услуги</a>
+        </div>
+        <div class="foot-col">
+          <h4>Контакт</h4>
+          <a href="mailto:hello@rianiko.com">hello@rianiko.com</a>
+          <a href="tel:+77272000000">+7 727 200 00 00</a>
+          <p>Алматы, пр. Аль-Фараби 77</p>
+        </div>
+        <div class="foot-col">
+          <h4>Соцсети</h4>
+          <a href="#">Instagram</a>
+          <a href="#">Behance</a>
+          <a href="#">LinkedIn</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>&copy; 2026 RIANIKO. Все права защищены.</span>
+      <span>Сделано с характером.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---- Кинетический заголовок: запускаем после загрузки ---- */
+  window.addEventListener("load", function(){
+    var t = document.getElementById("heroTitle");
+    if(t) t.classList.add("reveal-up");
+  });
+
+  /* ---- NAV: фон по скроллу через IntersectionObserver-сентинел ---- */
+  var nav = document.getElementById("nav");
+  var sentinel = document.createElement("div");
+  sentinel.style.cssText = "position:absolute;top:0;left:0;width:1px;height:80px;pointer-events:none;";
+  document.body.prepend(sentinel);
+  new IntersectionObserver(function(entries){
+    nav.classList.toggle("scrolled", !entries[0].isIntersecting);
+  }, {threshold:0}).observe(sentinel);
+
+  /* ---- Мобильное меню ---- */
+  var burger = document.getElementById("burger");
+  var links = document.getElementById("navLinks");
+  burger.addEventListener("click", function(){
+    links.classList.toggle("open");
+  });
+  links.addEventListener("click", function(e){
+    if(e.target.tagName === "A") links.classList.remove("open");
+  });
+
+  /* ---- Маркиза клиентов: дублируем трек для бесшовности ---- */
+  var track = document.getElementById("marqueeTrack");
+  if(track && !reduce){
+    track.innerHTML += track.innerHTML;
+  }
+
+  /* ---- Scroll reveal ---- */
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+    });
+  }, {threshold:0.16, rootMargin:"0px 0px -8% 0px"});
+  document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
+
+  /* ---- Магнитные кнопки (transform, без re-render) ---- */
+  if(!reduce && window.matchMedia("(pointer:fine)").matches){
+    document.querySelectorAll(".magnetic").forEach(function(btn){
+      btn.addEventListener("mousemove", function(e){
+        var r = btn.getBoundingClientRect();
+        var x = e.clientX - r.left - r.width/2;
+        var y = e.clientY - r.top - r.height/2;
+        btn.style.transform = "translate(" + x*0.28 + "px," + y*0.34 + "px)";
+      });
+      btn.addEventListener("mouseleave", function(){ btn.style.transform = ""; });
+    });
+  }
+
+  /* ---- Услуги: плавающая картинка следует за курсором ---- */
+  var floatBox = document.getElementById("svcFloat");
+  var floatImg = document.getElementById("svcFloatImg");
+  if(floatBox && !reduce && window.matchMedia("(pointer:fine)").matches){
+    var fx = 0, fy = 0, cx = 0, cy = 0, raf = null;
+    function loop(){
+      cx += (fx - cx) * 0.16;
+      cy += (fy - cy) * 0.16;
+      floatBox.style.left = cx + "px";
+      floatBox.style.top  = cy + "px";
+      raf = requestAnimationFrame(loop);
+    }
+    document.querySelectorAll(".svc-row").forEach(function(row){
+      row.addEventListener("mouseenter", function(){
+        floatImg.src = row.getAttribute("data-img");
+        floatBox.classList.add("show");
+        if(!raf) loop();
+      });
+      row.addEventListener("mousemove", function(e){ fx = e.clientX; fy = e.clientY; });
+      row.addEventListener("mouseleave", function(){
+        floatBox.classList.remove("show");
+        cancelAnimationFrame(raf); raf = null;
+      });
+    });
+  }
+
+  /* ---- Счётчики метрик (запуск при появлении) ---- */
+  var counters = document.querySelectorAll("[data-count]");
+  var cio = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(!en.isIntersecting) return;
+      var el = en.target;
+      var target = parseInt(el.getAttribute("data-count"), 10);
+      cio.unobserve(el);
+      if(reduce){ el.textContent = target; return; }
+      var start = null, dur = 1400;
+      function step(ts){
+        if(!start) start = ts;
+        var p = Math.min((ts - start) / dur, 1);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(target * eased);
+        if(p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }, {threshold:0.5});
+  counters.forEach(function(el){ cio.observe(el); });
+
+  /* ---- SCROLL-SCRUB: перелистывание кадров видео при скролле ---- */
+  (function(){
+    var FRAME_COUNT = 73;                                   // число кадров в папке frames/
+    var framePath = function(i){ return "frames/frame_" + String(i).padStart(4,"0") + ".jpg"; };
+
+    var section = document.getElementById("top");
+    var canvas  = document.getElementById("frameCanvas");
+    var content = document.getElementById("shContent");
+    var loader  = document.getElementById("shLoader");
+    var bar     = document.getElementById("shBar");
+    if(!canvas || !section) return;
+
+    var ctx = canvas.getContext("2d");
+    var images = new Array(FRAME_COUNT);
+    var loaded = 0, current = -1;
+
+    function nearestLoaded(idx){
+      for(var d=0; d<FRAME_COUNT; d++){
+        var a = images[idx-d], b = images[idx+d];
+        if(a && a.complete && a.naturalWidth) return a;
+        if(b && b.complete && b.naturalWidth) return b;
+      }
+      return null;
+    }
+    function coverDraw(img){
+      var cw=canvas.width, ch=canvas.height;
+      if(!cw || !ch) return;
+      var ir=img.naturalWidth/img.naturalHeight, cr=cw/ch, w,h,x,y;
+      if(cr>ir){ w=cw; h=cw/ir; x=0; y=(ch-h)/2; }
+      else     { h=ch; w=ch*ir; y=0; x=(cw-w)/2; }
+      ctx.clearRect(0,0,cw,ch);
+      ctx.drawImage(img,x,y,w,h);
+    }
+    function drawFrame(idx){
+      var img = images[idx];
+      if(!img || !img.complete || !img.naturalWidth) img = nearestLoaded(idx);
+      if(!img) return;
+      coverDraw(img);
+      current = idx;
+    }
+    function resize(){
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width  = Math.floor(canvas.clientWidth  * dpr);
+      canvas.height = Math.floor(canvas.clientHeight * dpr);
+      drawFrame(current >= 0 ? current : 0);
+    }
+
+    // предзагрузка всех кадров
+    for(var i=1; i<=FRAME_COUNT; i++){
+      (function(n){
+        var img = new Image();
+        img.onload = function(){
+          loaded++;
+          if(bar) bar.style.width = Math.round(loaded/FRAME_COUNT*100) + "%";
+          if(loaded === 1) resize();
+          if(loaded === FRAME_COUNT && loader) loader.classList.add("hide");
+        };
+        img.src = framePath(n);
+        images[n-1] = img;
+      })(i);
+    }
+
+    window.addEventListener("resize", resize);
+
+    if(reduce){
+      // без скраба: один статичный кадр на высоту экрана, текст остаётся видимым
+      section.style.height = "100dvh";
+      return;
+    }
+
+    var ticking = false;
+    function update(){
+      ticking = false;
+      var total = section.offsetHeight - window.innerHeight;
+      var scrolled = Math.min(Math.max(-section.getBoundingClientRect().top, 0), total);
+      var p = total > 0 ? scrolled/total : 0;
+      var idx = Math.min(FRAME_COUNT-1, Math.max(0, Math.round(p*(FRAME_COUNT-1))));
+      if(idx !== current) drawFrame(idx);
+      if(content){
+        var fade = Math.max(0, 1 - p/0.32);                 // текст растворяется за первую треть прокрутки
+        content.style.opacity = fade;
+        content.style.transform = "translateY(" + (-24*(1-fade)) + "px)";
+      }
+    }
+    window.addEventListener("scroll", function(){
+      if(!ticking){ ticking = true; requestAnimationFrame(update); }
+    }, {passive:true});
+    update();
+  })();
+
+})();
+</script>
+</body>
+</html>
